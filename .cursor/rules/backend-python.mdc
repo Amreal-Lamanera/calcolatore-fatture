@@ -1,0 +1,93 @@
+---
+description: Python FastAPI backend standards - struttura, type hints, errori, validazione
+globs: backend/**/*.py, api/**/*.py, **/main.py
+alwaysApply: false
+---
+
+# Backend Python - Calcolatore Fatture
+
+## Struttura progetto
+
+```
+backend/
+  api/
+    routes/
+      extract.py
+      calculate.py
+    deps.py
+  services/
+    ocr_service.py
+    calc_service.py
+  schemas/
+    extract.py
+    calculate.py
+  core/
+    config.py
+    exceptions.py
+  main.py
+```
+
+- `api/`: endpoint e dipendenze
+- `services/`: logica business (OCR, calcoli)
+- `schemas/`: modelli Pydantic per request/response
+- `core/`: config, eccezioni, utilities
+
+## Type hints obbligatori
+
+- Tutte le funzioni devono avere type hints su parametri e return.
+- Usa `Optional`, `List`, `Dict` da `typing` dove serve.
+
+```python
+# ✅ OK
+def extract_tables(image_bytes: bytes) -> list[dict]:
+    ...
+
+# ❌ NO
+def extract_tables(image_bytes):
+    ...
+```
+
+## Gestione errori
+
+- Eccezioni custom in `core/exceptions.py` per casi applicativi (es. `ExtractionError`, `InvalidImageError`).
+- Exception handler globali in FastAPI che ritornano JSON uniformi: `{"detail": "...", "code": "..."}`.
+- Non esporre stack trace in produzione.
+
+```python
+@app.exception_handler(ExtractionError)
+async def extraction_error_handler(request, exc):
+    return JSONResponse(
+        status_code=422,
+        content={"detail": str(exc), "code": "EXTRACTION_FAILED"}
+    )
+```
+
+## Validazione input
+
+- Usa **Pydantic** per body e query parameters.
+- `Field()` per vincoli: `min_length`, `max_length`, `ge`, `le`, regex.
+- Validare upload: tipo file (jpeg, png), dimensione max (es. 10MB).
+
+```python
+class ExtractRequest(BaseModel):
+    # per upload multipart: File() con validazione
+    pass
+
+class CalculateRequest(BaseModel):
+    columns: list[str] = Field(..., min_length=1)
+    iva_percent: float = Field(ge=0, le=100)
+    profit_percent: float = Field(ge=0, le=100)
+```
+
+## Endpoint
+
+- Un router per dominio logico (`/extract`, `/calculate`).
+- Verbi HTTP corretti: POST per creare/elaborare, GET per lettura.
+- Response schemas Pydantic per documentazione OpenAPI.
+- CORS configurato per origine frontend.
+
+## Altre regole
+
+- Variabili sensibili e URL in **env** (`.env`, `pydantic-settings`).
+- Logging su operazioni critiche (upload, errori).
+- Incapsulare l'OCR in un service: la route chiama il service, non contiene logica img2table diretta.

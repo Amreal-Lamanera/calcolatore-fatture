@@ -1,0 +1,79 @@
+---
+description: Vue 3 frontend standards - componenti, layout dark, PWA, mobile-first
+globs: frontend/**/*.vue, frontend/**/*.ts, frontend/**/*.tsx
+alwaysApply: false
+---
+
+# Frontend Vue - Calcolatore Fatture
+
+## Architettura pagine
+
+- **Le pagine contengono SOLO composizione di componenti.** Nessuna logica di business, nessun template inline complesso.
+- Ogni route/pagina è un contenitore che monta e orchestra componenti tramite props e events.
+- La logica (data fetching, stato, computed) vive nei componenti dedicati, non nelle pagine.
+
+```vue
+<!-- ✅ OK: pagina come composizione -->
+<template>
+  <PageLayout>
+    <UploadSection @uploaded="handleUpload" />
+    <ExtractedTable v-if="tableData" :data="tableData" @columns-selected="onColumns" />
+    <CalculatorForm :params="params" @calculate="onCalculate" />
+    <ResultsTable v-if="results" :data="results" />
+  </PageLayout>
+</template>
+
+<!-- ❌ NO: logica e markup misti nella pagina -->
+<template>
+  <div>
+    <input type="file" @change="..."> <!-- usa componenti -->
+    <table v-for="..."><!-- usa componenti -->
+  </div>
+</template>
+```
+
+## Componenti riutilizzabili
+
+- Codice riutilizzabile → componenti con **props**, **slots**, **emits**.
+- Componenti base in `components/common/`:
+  - `AppButton`, `AppInput`, `DataTable` (responsive con colonne espandibili), `AppCard`, ecc.
+- Ogni componente base deve avere **varianti stilistiche** (tramite prop `variant` o classi): primary, secondary, outline, ghost, danger.
+- Usa **slots** per contenuto custom (default slot, named slots per header/footer).
+
+```
+components/
+  common/
+    AppButton.vue
+    AppInput.vue
+    AppTable.vue
+    AppCard.vue
+  ...
+```
+
+## Layout e tema
+
+- **Solo dark mode.** Non serve light mode.
+- Usa **Tailwind CSS** per gli stili. Colori custom in tailwind.config.js (primary, accent, danger).
+- Layout principale: header + main + footer, responsive.
+
+## PWA
+
+- Manifest ben definito: `name`, `short_name`, `description`, `icons`, `start_url`.
+- Service worker per cache e installabilità.
+- L'app deve essere **installabile su mobile** (Add to Home Screen).
+- Usare `vite-plugin-pwa` o equivalente.
+
+## Responsive e mobile-first
+
+- **Mobile-first:** stili base per mobile, media query per tablet/desktop.
+- Breakpoint coerenti (es. 640px, 768px, 1024px).
+- Touch targets minimi 44x44px.
+- Sito **full responsive**: nessun overflow orizzontale, tabelle scrollabili o stack su mobile.
+
+## Best practices
+
+- Composition API con `<script setup>`.
+- TypeScript dove possibile per props e events.
+- Naming: PascalCase componenti, camelCase props/events.
+- Props con validazione e default chiari.
+- Emits dichiarati esplicitamente.
