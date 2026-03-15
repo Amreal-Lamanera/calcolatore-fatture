@@ -7,6 +7,7 @@ import AppButton from './common/AppButton.vue'
 const props = defineProps<{
   ivaPercent?: number
   profitPercent?: number
+  disabled?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -57,7 +58,9 @@ function onSubmit() {
         />
       </div>
       <div class="flex-shrink-0">
-        <AppButton type="submit">Calcola</AppButton>
+        <AppButton type="submit" :disabled="disabled">
+        {{ disabled ? 'Calcolo in corso...' : 'Calcola' }}
+      </AppButton>
       </div>
     </form>
   </AppCard>

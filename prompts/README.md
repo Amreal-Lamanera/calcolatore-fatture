@@ -2,7 +2,12 @@
 
 Storico dei prompt usati per inizializzare il progetto.
 
-## Ordine di esecuzione
+## Stato
+
+- **Frontend** ✅ Inizializzato (Vue 3, flusso completo con mock)
+- **Backend** ✅ Inizializzato (FastAPI, POST /api/extract, POST /api/calculate, OCR img2table+Tesseract)
+
+## Ordine di esecuzione (storico)
 
 1. **01-init-frontend.md** – incolla a frontend-dev per creare il frontend Vue 3
 2. **02-init-backend.md** – incolla a backend-dev per creare il backend FastAPI

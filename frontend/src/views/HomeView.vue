@@ -1,67 +1,45 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import UploadSection from '../components/UploadSection.vue'
 import ExtractedTableSection from '../components/ExtractedTableSection.vue'
 import CalculatorFormSection from '../components/CalculatorFormSection.vue'
 import ResultsSection from '../components/ResultsSection.vue'
+import { extractTable, calculateTable } from '../api/client'
 
-// Mock extracted data
-const MOCK_EXTRACTED = {
-  headers: ['Prodotto', 'Prezzo unitario', 'Quantità', 'Totale'],
-  rows: [
-    { Prodotto: 'Articolo A', 'Prezzo unitario': '10.00', Quantità: '5', Totale: '50.00' },
-    { Prodotto: 'Articolo B', 'Prezzo unitario': '25.50', Quantità: '2', Totale: '51.00' },
-    { Prodotto: 'Articolo C', 'Prezzo unitario': '8.00', Quantità: '10', Totale: '80.00' }
-  ]
-}
-
-// Mock results with calculated columns
-function mockCalculate(
-  rows: Record<string, unknown>[],
-  headers: string[],
-  ivaPercent: number,
-  profitPercent: number
-): Record<string, unknown>[] {
-  const priceCol = headers.find((h) =>
-    /prezzo|unitario|price/i.test(String(h))
-  ) ?? headers[1]
-  const qtyCol = headers.find((h) =>
-    /quantit|qty|quant/i.test(String(h))
-  ) ?? headers[2]
-
-  return rows.map((row) => {
-    const price = Number.parseFloat(String(row[priceCol] ?? 0)) || 0
-    const qty = Number.parseFloat(String(row[qtyCol] ?? 0)) || 1
-    const netto = price * qty
-    const withIva = netto * (1 + ivaPercent / 100)
-    const withProfit = withIva * (1 + profitPercent / 100)
-    return {
-      ...row,
-      Netto: Number(netto.toFixed(2)),
-      'Con IVA': Number(withIva.toFixed(2)),
-      'Con margine': Number(withProfit.toFixed(2))
-    }
-  })
-}
-
-const extractedData = ref<{ headers: string[]; rows: Record<string, unknown>[] } | null>(null)
+const extractedData = ref<{ headers: string[]; rows: Record<string, string>[] } | null>(null)
 const selectedColumns = ref<string[]>([])
 const ivaPercent = ref(22)
 const profitPercent = ref(10)
-const results = ref<Record<string, unknown>[] | null>(null)
+const results = ref<Record<string, string | number>[] | null>(null)
 const loading = ref(false)
+const calculating = ref(false)
+const errorMessage = ref<string | null>(null)
 
-function onUploaded(_file: File) {
+const canCalculate = computed(() => {
+  if (!extractedData.value) return false
+  return selectedColumns.value.length > 0
+})
+
+function clearError() {
+  errorMessage.value = null
+}
+
+function onUploaded(file: File) {
+  clearError()
   loading.value = true
-  setTimeout(() => {
-    extractedData.value = {
-      headers: [...MOCK_EXTRACTED.headers],
-      rows: MOCK_EXTRACTED.rows.map((r) => ({ ...r }))
-    }
-    selectedColumns.value = [...MOCK_EXTRACTED.headers]
-    results.value = null
+  extractedData.value = null
+  results.value = null
+
+  extractTable(file).then((res) => {
     loading.value = false
-  }, 800)
+    if (!res.ok) {
+      errorMessage.value = res.error
+      return
+    }
+    extractedData.value = { headers: res.data.headers, rows: res.data.rows }
+    selectedColumns.value = [...res.data.headers]
+    results.value = null
+  })
 }
 
 function onColumnsSelected(columns: string[]) {
@@ -69,15 +47,31 @@ function onColumnsSelected(columns: string[]) {
 }
 
 function onCalculate(payload: { ivaPercent: number; profitPercent: number }) {
-  ivaPercent.value = payload.ivaPercent
-  profitPercent.value = payload.profitPercent
   if (!extractedData.value) return
-  results.value = mockCalculate(
-    extractedData.value.rows,
-    selectedColumns.value.length ? selectedColumns.value : extractedData.value.headers,
+  if (!canCalculate.value) return
+
+  clearError()
+  calculating.value = true
+
+  const columns = selectedColumns.value.length
+    ? selectedColumns.value
+    : extractedData.value.headers
+
+  calculateTable(
+    { headers: extractedData.value.headers, rows: extractedData.value.rows },
+    columns,
     payload.ivaPercent,
     payload.profitPercent
-  )
+  ).then((res) => {
+    calculating.value = false
+    if (!res.ok) {
+      errorMessage.value = res.error
+      return
+    }
+    ivaPercent.value = payload.ivaPercent
+    profitPercent.value = payload.profitPercent
+    results.value = res.data.rows
+  })
 }
 
 const resultsHeaders = ref<string[]>([])
@@ -90,7 +84,7 @@ function updateResultsDisplay() {
     return
   }
   resultsHeaders.value = Object.keys(results.value[0]) as string[]
-  resultsRows.value = results.value
+  resultsRows.value = results.value as Record<string, unknown>[]
 }
 
 watch(results, updateResultsDisplay, { immediate: true })
@@ -98,9 +92,23 @@ watch(results, updateResultsDisplay, { immediate: true })
 
 <template>
   <div class="space-y-6">
+    <div
+      v-if="errorMessage"
+      class="rounded-xl border border-danger/50 bg-danger/10 px-5 py-4 text-danger"
+      role="alert"
+    >
+      <p class="font-medium">{{ errorMessage }}</p>
+      <p class="mt-1 text-sm opacity-90">
+        Puoi caricare un altro file o correggere i parametri e ricalcolare.
+      </p>
+    </div>
+
     <UploadSection @uploaded="onUploaded" />
 
-    <div v-if="loading" class="rounded-xl border border-[#2e303a] bg-primary-secondary px-5 py-8 text-center">
+    <div
+      v-if="loading"
+      class="rounded-xl border border-[#2e303a] bg-primary-secondary px-5 py-8 text-center"
+    >
       <p class="text-gray-400">Analisi in corso...</p>
     </div>
 
@@ -113,6 +121,7 @@ watch(results, updateResultsDisplay, { immediate: true })
       <CalculatorFormSection
         :iva-percent="ivaPercent"
         :profit-percent="profitPercent"
+        :disabled="calculating || !canCalculate"
         @calculate="onCalculate"
       />
       <ResultsSection

@@ -11,7 +11,7 @@
 | Responsive | ✅ | breakpoint 640, 768, 1024 |
 | AppInput, DataTable, AppCard | ✅ | Componenti common completati |
 | HomeView (upload, form, risultati) | ✅ | Flusso completo con mock |
-| Backend | ❌ | Non ancora inizializzato |
+| Backend | ✅ | Inizializzato (FastAPI, POST /api/extract, POST /api/calculate, OCR img2table+Tesseract) |
 | Integrazione API + gestione errori | ⏳ | Da fare in fase integrazione BE/FE |
 | Icone PWA (192x192, 512x512) | ⏳ | Opzionale, manifest usa fallback |
 
@@ -76,7 +76,7 @@ L'app permette di:
 ### Struttura componenti
 
 - **Pagine**: composte solo da componenti, nessuna logica di business diretta
-- **components/common/**: componenti base riutilizzabili (AppButton, AppInput, AppTable, AppCard, ecc.) con varianti stilistiche e slots
+- **components/common/**: componenti base riutilizzabili (AppButton, AppInput, DataTable, AppCard, ecc.) con varianti stilistiche e slots
 - Ogni parte riutilizzabile diventa un componente con props, slots, emits
 
 ### UI/UX
@@ -146,7 +146,7 @@ backend/
 | Aspetto | Vincolo |
 |---------|---------|
 | Formati immagine | JPEG, PNG, WebP (come supportato da img2table/OpenCV) |
-| Dimensione max file | Es. 10 MB (da configurare) |
+| Dimensione max file | 10 MB (configurabile via MAX_UPLOAD_SIZE in backend/.env) |
 | OCR fallito | Messaggio chiaro all'utente, possibilità di riprovare |
 | Tabella non rilevata | Fallback o messaggio esplicito |
 | Valori non numerici | Validazione, skip o avviso |
@@ -156,13 +156,15 @@ backend/
 
 ## 10. Criteri di successo MVP
 
-1. ✅ Upload foto e estrazione tabella funzionanti
-2. ✅ Tabella visualizzata con intestazioni e righe
-3. ✅ Selezione colonne per calcoli tramite UI
-4. ✅ Form % IVA e % guadagno con validazione
-5. ✅ Calcolo e visualizzazione dei nuovi valori
-6. ✅ Layout dark, responsive, mobile-first
-7. ✅ PWA installabile su mobile
-8. ✅ Gestione errori (upload fallito, OCR fallito) con messaggi chiari
-9. ✅ API documentate (OpenAPI)
-10. ✅ App utilizzabile end-to-end senza blocchi critici
+| # | Criterio | Stato |
+|---|----------|-------|
+| 1 | Upload foto e estrazione tabella funzionanti | ✅ FE con mock; BE API pronte, integrazione da fare |
+| 2 | Tabella visualizzata con intestazioni e righe | ✅ |
+| 3 | Selezione colonne per calcoli tramite UI | ✅ |
+| 4 | Form % IVA e % guadagno con validazione | ✅ |
+| 5 | Calcolo e visualizzazione dei nuovi valori | ✅ FE con mock; BE API pronte |
+| 6 | Layout dark, responsive, mobile-first | ✅ |
+| 7 | PWA installabile su mobile | ✅ |
+| 8 | Gestione errori (upload fallito, OCR fallito) con messaggi chiari | ⏳ Parziale; completare in fase integrazione |
+| 9 | API documentate (OpenAPI) | ✅ `/docs` disponibile |
+| 10 | App utilizzabile end-to-end senza blocchi critici | ⏳ Con mock sì; integrazione FE–BE prossimo passo |
